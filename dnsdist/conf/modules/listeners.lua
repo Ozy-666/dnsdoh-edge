@@ -8,6 +8,7 @@ addDOHLocal(SITE.doh, nil, nil, "/dns-query",
   { trustForwardedForHeader = true, keepIncomingHeaders = true })     -- behind nginx only
 setUDPSocketBufferSizes(4194304, 4194304)                             -- fork parity: 4 MiB
 setUDPTimeout(1)                                                      -- AGH upstream_timeout: 1s
+setTCPRecvTimeout(10)                                                 -- default 2 s closed lossy DoT clients before their retransmitted ClientHello (+7 s); also the idle wait between queries
 newServer({ address = SITE.backend, name = "unbound" })                       -- every transport
 
 local kf = assert(io.open(SITE.console_key_file, "r"), "console key missing: " .. SITE.console_key_file)
