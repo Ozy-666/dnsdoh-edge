@@ -67,6 +67,26 @@ local CACHE_MAX = 16384
 local cache, cached = {}, 0
 local NONE_R, PX_R = { kind = "none" }, { kind = "px" }
 
+-- Size of this Lua state, for the memory readings: two gauges per state, named after the address
+-- of a per-state buffer (unique while the state lives, no coordination between threads), set at
+-- each confirmation (at most once per CONFIRM). Gauges are not in getStatisticsCounters() (counters
+-- only); read them with dumpStats() on the console. A state lives as long as its thread
+-- (t_perThreadStates, keyed by action id, is never erased), so the gauges are current for the
+-- process lifetime; a new action object (console addAction) adds new states and the old gauges
+-- stay at their last value.
+local SELF = ffi.new("uint8_t[1]")
+local KB, ENTRIES
+local function gauges()
+  if not KB then
+    local id = string.format("%x", tonumber(ffi.cast("uintptr_t", SELF)))
+    KB, ENTRIES = "dnsdoh-pt-kb-" .. id, "dnsdoh-pt-entries-" .. id
+    C.dnsdist_ffi_metric_declare(KB, #KB, "gauge", "Lua heap of one per-thread pattern state, kB", nil)
+    C.dnsdist_ffi_metric_declare(ENTRIES, #ENTRIES, "gauge", "Pattern cache entries of one per-thread state", nil)
+  end
+  C.dnsdist_ffi_metric_set(KB, #KB, collectgarbage("count"))
+  C.dnsdist_ffi_metric_set(ENTRIES, #ENTRIES, cached)
+end
+
 -- Most names hit no `pattern` suffix and no `pattern_open` label run. A Bloom filter over those
 -- keys (64 Kibit, two bits per key, 8 KiB) rejects them from bytes already in buf, without
 -- building a substring for every candidate; a hit is confirmed in the real table. Label runs
@@ -263,6 +283,7 @@ local function step(dq)
     unset(dq, "pz")
     if tag(dq, "pg") ~= gen then set(dq, "pz", "load"); return end
     confirmed = now()
+    pcall(gauges)
     patternStep(dq)
   elseif z == "load" then
     unset(dq, "pz")

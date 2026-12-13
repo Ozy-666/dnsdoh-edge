@@ -11,6 +11,7 @@ NODATA = NegativeAndSOAAction(false, "blocked.dnsdoh.art.", 300,
 
 local function loadExtra(list) for _, m in ipairs(list or {}) do dofile(CONF .. "/modules/" .. m) end end
 dofile(CONF .. "/modules/listeners.lua")
+dofile(CONF .. "/modules/sanity.lua")      -- first query rule: QDCOUNT > 1 dropped
 dofile(CONF .. "/modules/tables.lua")     -- opens filter tables; refuses a DB without them
 dofile(CONF .. "/modules/patterns.lua")   -- functions only, no rules
 dofile(CONF .. "/modules/respfilter.lua") -- response filter: before the AA clear

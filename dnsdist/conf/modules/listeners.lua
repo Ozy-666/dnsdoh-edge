@@ -1,7 +1,11 @@
 -- Listeners, backend, console.
 setACL((assert(SITE.acl, "site has no acl")))                       -- no silent default
-setLocal(SITE.do53[1])
-for i = 2, #SITE.do53 do addLocal(SITE.do53[i]) end
+local do53opts = { maxConcurrentTCPConnections = SITE.do53_tcp_max }   -- per-frontend TCP cap; nil = unlimited
+setLocal(SITE.do53[1], do53opts)
+for i = 2, #SITE.do53 do addLocal(SITE.do53[i], do53opts) end
+-- Near a frontend's cap (this percentage of it), dnsdist shortens that frontend's TCP read timeout and
+-- connection lifetime. nil keeps dnsdist's default.
+if SITE.tcp_overload_threshold then setTCPConnectionsOverloadThreshold(SITE.tcp_overload_threshold) end
 addTLSLocal(SITE.dot, SITE.cert, SITE.key, { provider = "openssl" })  -- ALPN "dot" is built in
 addDOQLocal(SITE.doq, SITE.cert, SITE.key)
 addDOHLocal(SITE.doh, nil, nil, "/dns-query",

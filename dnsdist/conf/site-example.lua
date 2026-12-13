@@ -13,4 +13,6 @@ return {
   filter_db        = "/var/lib/dnsdoh.art/filter.mdb",
   service_ip       = "192.0.2.1",
   acl              = { "0.0.0.0/0", "::/0" },
+  -- Optional, per your own measurements: do53_tcp_max (TCP connection cap on the Do53 listeners) and
+  -- tcp_overload_threshold (percent of a cap). Unset: no cap, dnsdist's default threshold.
 }
